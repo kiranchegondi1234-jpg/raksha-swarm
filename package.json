@@ -1,0 +1,22 @@
+{
+  "name": "raksha-swarm",
+  "version": "1.0.0",
+  "description": "Voice-first and zero-touch parallel emergency dispatch engine for India (Scaler x Wispr Flow Hackathon)",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "generate-deck": "node scripts/generate-deck.js",
+    "test": "node scripts/verify.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "pdfkit": "^0.15.2"
+  }
+}
