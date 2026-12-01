@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RakshaSwarm — Voice-First Parallel Emergency Dispatch Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Roadside Strobe Banner (Active during 500m Crash Dead-Man Beacon) -->
+  <div id="beaconBanner" class="beacon-banner hidden" role="alert">
+    <div class="beacon-banner-inner">
+      <span class="pulse-dot danger"></span>
+      <strong>ROADSIDE SOS BEACON ACTIVE (100% VOL + STROBE):</strong>
+      <span id="beaconBannerText">Owner crashed 480m back. Any passerby: press mic and speak victim condition!</span>
+      <button id="stopBeaconBtn" class="btn-ghost-sm" type="button">Silence Siren</button>
+    </div>
+  </div>
+
+  <!-- Covert Incoming Deterrent Call Modal (Women's Night Safety Mode) -->
+  <div id="deterrentModal" class="deterrent-modal hidden" role="dialog" aria-labelledby="callerTitle">
+    <div class="deterrent-card">
+      <div class="deterrent-badge">COVERT SAFETY DETERRENT CALL (SPEAKER ON)</div>
+      <div class="caller-avatar">
+        <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+      </div>
+      <h2 id="callerTitle">Nanna (Police Escort Line)</h2>
+      <p class="caller-sub">Incoming Live Speaker Deterrent · Silent Patrol #19 Dispatched Underneath</p>
+      <div class="deterrent-quote" id="deterrentSpeechBox">
+        "Beta, I see your live GPS at Benz Circle. Police patrol van #19 is 2 minutes behind your cab. Keep me on speaker."
+      </div>
+      <div class="deterrent-actions">
+        <button id="replayDeterrentBtn" class="btn-secondary" type="button">Replay Speaker Audio</button>
+        <button id="closeDeterrentBtn" class="btn-danger" type="button">Dismiss Disguise</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Telemetry Header -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="9"/>
+          <circle cx="12" cy="12" r="4"/>
+          <line x1="12" y1="1" x2="12" y2="5"/>
+          <line x1="12" y1="19" x2="12" y2="23"/>
+          <line x1="1" y1="12" x2="5" y2="12"/>
+          <line x1="19" y1="12" x2="23" y2="12"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">RakshaSwarm <span class="brand-tag">INDIA RUNS ON VOICE</span></div>
+        <div class="brand-subtitle">Voice-First &amp; Zero-Touch Parallel Emergency Swarm Engine</div>
+      </div>
+    </div>
+
+    <div class="topbar-status">
+      <div class="status-pill ok" id="wsStatusPill">
+        <span class="status-dot"></span>
+        <span id="wsStatusText">Swarm Bus: Ready</span>
+      </div>
+      <div class="status-pill mono" id="envKeyStatus" title="Runs out of the box without secret API keys">
+        LLM Key: not set · Local Regional NLU Active
+      </div>
+      <button id="voiceMuteToggle" class="btn-ghost-sm" type="button" aria-pressed="false">
+        Voice Reply: ON
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Asymmetric Split Layout -->
+  <main class="workspace-grid">
+    <!-- LEFT COLUMN: Voice-First Input, Wispr Flow Box, Acoustic Controls & Edge-Case Triggers -->
+    <section class="panel voice-panel" aria-label="Voice Emergency Trigger">
+      <div class="panel-header">
+        <div>
+          <span class="eyebrow">STEP 01 · VOICE &amp; SENSOR INTAKE</span>
+          <h1>Speak One Sentence. Trigger Five Parallel Rescuers.</h1>
+        </div>
+        <div class="lang-select-wrap">
+          <label for="langSelect">Speech Locale</label>
+          <select id="langSelect">
+            <option value="auto">Auto (Telugish / Hinglish / EN)</option>
+            <option value="te-IN">Telugu / Telugish (te-IN)</option>
+            <option value="hi-IN">Hindi / Hinglish (hi-IN)</option>
+            <option value="ta-IN">Tamil / Tanglish (ta-IN)</option>
+            <option value="en-IN">English India (en-IN)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Live Voice Orb + Acoustic Waveform -->
+      <div class="mic-stage" id="micStage">
+        <button id="micButton" class="mic-orb" type="button" aria-label="Start or stop voice emergency capture">
+          <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="9" y="2" width="6" height="12" rx="3"/>
+            <path d="M5 10v1a7 7 0 0 0 14 0v-1"/>
+            <line x1="12" y1="18" x2="12" y2="22"/>
+            <line x1="8" y1="22" x2="16" y2="22"/>
+          </svg>
+          <span id="micBtnLabel">Tap Mic or Hold Space</span>
+        </button>
+
+        <div class="waveform-box">
+          <div class="waveform-meta">
+            <span id="micStateLabel" class="mono">IDLE · READY FOR VOICE OR WISPR FLOW</span>
+            <span id="noiseMeterLabel" class="mono">Bandpass Filter: ON · 48 dB</span>
+          </div>
+          <canvas id="waveformCanvas" width="460" height="58"></canvas>
+          <div class="acoustic-toggles">
+            <label class="toggle-chip">
+              <input type="checkbox" id="noiseFilterCheck" checked />
+              <span>Traffic / Siren Bandpass Filter</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="autoWisprDispatch" checked />
+              <span>Auto-Dispatch 1.4s After Dictation</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dead-Man 10s Countdown Bar (Hidden unless 500m Crash Sensor Active) -->
+      <div id="deadmanBox" class="deadman-box hidden">
+        <div class="deadman-top">
+          <strong>48.4G CRASH IMPACT DETECTED · PHONE THROWN 480m AWAY</strong>
+          <span id="deadmanTimerText" class="mono">10s</span>
+        </div>
+        <p>Microphone opened automatically. Speak injury status now—or auto-dispatching ICU swarm on silence.</p>
+        <div class="deadman-progress"><div id="deadmanBar" class="deadman-fill"></div></div>
+        <div class="deadman-btns">
+          <button id="deadmanForceBtn" class="btn-danger-sm" type="button">Simulate 10s Silence Now (Auto-Dispatch)</button>
+          <button id="deadmanCancelBtn" class="btn-ghost-sm" type="button">I Am Safe (Cancel Alarm)</button>
+        </div>
+      </div>
+
+      <!-- Direct Voice / Wispr Flow Dictation Box -->
+      <form id="voiceForm" class="wispr-form">
+        <div class="form-label-row">
+          <label for="voiceInput">Live Voice Transcript / Wispr Flow Dictation Box</label>
+          <span class="mono hint-badge">Press Wispr Hotkey or Speak Above</span>
+        </div>
+        <textarea
+          id="voiceInput"
+          rows="3"
+          placeholder="Hold your Wispr Flow shortcut (or click Mic above) and speak naturally in Telugish, Hinglish, Tamil, or English... e.g. 'Anna, Benz Circle daggara bike accident ayyindi, head bleeding, fast ga ambulance pampandi!'"
+        ></textarea>
+
+        <div class="safe-phrase-row">
+          <div class="safe-input-group">
+            <label for="safePhraseInput">Covert Women's Safety Trigger Phrase</label>
+            <input id="safePhraseInput" type="text" value="blue gate" />
+          </div>
+          <button type="submit" id="dispatchBtn" class="btn-primary">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+            <span>Launch 5-Node Swarm</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Live Scenario Simulators for End-to-End Demo -->
+      <div class="scenarios-block">
+        <div class="eyebrow">INSTANT VOICE &amp; EDGE-CASE SCENARIOS (CLICK TO TEST END-TO-END)</div>
+        <div class="scenario-grid">
+          <button type="button" class="scenario-btn" data-scenario="telugish_accident">
+            <span class="sc-tag">TELUGISH · ACCIDENT</span>
+            <strong>Road Crash @ Benz Circle</strong>
+            <small>"Anna, Benz Circle daggara bike accident ayyindi, head bleeding..."</small>
+          </button>
+
+          <button type="button" class="scenario-btn" data-scenario="hinglish_cardiac">
+            <span class="sc-tag">HINGLISH · CARDIAC</span>
+            <strong>Heart Collapse at Home</strong>
+            <small>"Papa ko chest pain ho raha hai Vijayawada mein, saans nahi aa rahi..."</small>
+          </button>
+
+          <button type="button" class="scenario-btn stealth" data-scenario="stealth_women">
+            <span class="sc-tag">COVERT · NIGHT SAFETY</span>
+            <strong>Disguised Safe-Phrase</strong>
+            <small>"Amma, blue gate lock chesava?" (Fake Dad Call + Silent Patrol)</small>
+          </button>
+
+          <button type="button" class="scenario-btn crash" data-scenario="crash_500m">
+            <span class="sc-tag">SENSOR · PHONE 480m AWAY</span>
+            <strong>Bike Crash + 10s Dead-Man</strong>
+            <small>48.4G impact -&gt; 10s silence -&gt; Dual-GPS + Roadside SOS Siren</small>
+          </button>
+
+          <button type="button" class="scenario-btn wide" data-scenario="noisy_garbled">
+            <span class="sc-tag">89dB TRAFFIC · MISHEARD SPEECH FAIL-SAFE</span>
+            <strong>Heavy Traffic / Slurred Distress Fallback (Zero Repeat Prompts)</strong>
+            <small>"[Traffic horns] ...uhh... bleeding... gachibowli..." -&gt; Auto-falls back to GPS + Medical ID + Raw Clip</small>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Parallel DevOps Swarm Matrix, Dual-Pin Radar, Spoken Output & Receipt -->
+    <section class="panel swarm-panel" aria-label="Parallel Swarm Execution">
+      <div class="panel-header">
+        <div>
+          <span class="eyebrow">STEP 02 · DEVOPS PARALLEL FAN-OUT &amp; CIRCUIT BREAKER</span>
+          <h2>5-Worker Concurrent Dispatch Telemetry</h2>
+        </div>
+        <div class="latency-badge mono" id="resolutionTimerBadge">SLA Target: &lt; 20.0s</div>
+      </div>
+
+      <!-- NLU Classification Summary Strip -->
+      <div class="triage-strip" id="triageStrip">
+        <div class="triage-cell">
+          <span class="cell-label">Detected Crisis Mode</span>
+          <strong id="triageModeVal">Awaiting Voice Trigger</strong>
+        </div>
+        <div class="triage-cell">
+          <span class="cell-label">Detected Language</span>
+          <strong id="triageLangVal">—</strong>
+        </div>
+        <div class="triage-cell">
+          <span class="cell-label">Extracted Landmark &amp; Separation</span>
+          <strong id="triageLocVal">—</strong>
+        </div>
+        <div class="triage-cell">
+          <span class="cell-label">Acoustic Fail-Safe</span>
+          <strong id="triageNoiseVal">Bandpass Ready</strong>
+        </div>
+      </div>
+
+      <!-- 5 Parallel Worker Nodes -->
+      <div class="workers-list" id="workersList">
+        <div class="worker-row idle" data-worker="node-1">
+          <div class="worker-index mono">W-01</div>
+          <div class="worker-info">
+            <strong>Primary Hospital / Patrol Node #1</strong>
+            <span>Standby — parallel SIP/webhook probe ready</span>
+          </div>
+          <div class="worker-badge mono">IDLE</div>
+        </div>
+        <div class="worker-row idle" data-worker="node-2">
+          <div class="worker-index mono">W-02</div>
+          <div class="worker-info">
+            <strong>Secondary Hospital / Patrol Node #2</strong>
+            <span>Standby — 8s SLA circuit breaker armed</span>
+          </div>
+          <div class="worker-badge mono">IDLE</div>
+        </div>
+        <div class="worker-row idle" data-worker="node-3">
+          <div class="worker-index mono">W-03</div>
+          <div class="worker-info">
+            <strong>Tertiary ICU / Interceptor Node #3</strong>
+            <span>Standby — real-time bed &amp; unit lock</span>
+          </div>
+          <div class="worker-badge mono">IDLE</div>
+        </div>
+        <div class="worker-row idle" data-worker="node-4">
+          <div class="worker-index mono">W-04</div>
+          <div class="worker-info">
+            <strong>Tamper-Proof Cloud Evidence &amp; Dual-GPS Vault</strong>
+            <span>Standby — captures impact pin vs resting phone pin</span>
+          </div>
+          <div class="worker-badge mono">IDLE</div>
+        </div>
+        <div class="worker-row idle" data-worker="node-5">
+          <div class="worker-index mono">W-05</div>
+          <div class="worker-info">
+            <strong>Family WhatsApp &amp; Medical ID Pre-Registration</strong>
+            <span>Standby — Blood Group O+ve &amp; allergy alert</span>
+          </div>
+          <div class="worker-badge mono">IDLE</div>
+        </div>
+      </div>
+
+      <!-- Lower Split: Dual-Pin Tactical Radar SVG + Spoken Regional Voice Response -->
+      <div class="bottom-telemetry-grid">
+        <div class="radar-card">
+          <div class="subcard-head">
+            <span class="eyebrow">DUAL-PIN TACTICAL GPS RADAR</span>
+            <span id="gpsCoordText" class="mono">16.4971°N, 80.6534°E</span>
+          </div>
+          <svg id="radarSvg" viewBox="0 0 320 185" class="radar-svg" aria-label="Emergency GPS radar map">
+            <defs>
+              <pattern id="gridPattern" width="24" height="24" patternUnits="userSpaceOnUse">
+                <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(148,163,184,0.1)" stroke-width="1"/>
+              </pattern>
+            </defs>
+            <rect width="320" height="185" fill="url(#gridPattern)" />
+            <circle cx="155" cy="95" r="74" fill="none" stroke="rgba(16,185,129,0.18)" stroke-dasharray="4 4"/>
+            <circle cx="155" cy="95" r="42" fill="none" stroke="rgba(16,185,129,0.24)"/>
+            <!-- Highway Path -->
+            <path d="M 15 145 Q 150 95 305 40" fill="none" stroke="rgba(148,163,184,0.28)" stroke-width="5"/>
+            <!-- Connection Vector Responder -> Impact -->
+            <line id="responderVector" x1="65" y1="48" x2="155" y2="95" stroke="#10b981" stroke-width="2" stroke-dasharray="5 4" opacity="0.25"/>
+            <!-- Separation Line Impact -> Thrown Phone -->
+            <line id="phoneOffsetLine" x1="155" y1="95" x2="232" y2="64" stroke="#f59e0b" stroke-width="2" stroke-dasharray="3 3" opacity="0"/>
+            <!-- Responder Pin -->
+            <g id="responderPin" transform="translate(65,48)" opacity="0.45">
+              <circle r="7" fill="#10b981"/>
+              <text x="11" y="4" fill="#a7f3d0" font-size="9.5" font-family="JetBrains Mono">ICU / Patrol</text>
+            </g>
+            <!-- Impact Pin -->
+            <g id="impactPin" transform="translate(155,95)">
+              <circle r="12" fill="rgba(229,72,77,0.22)"/>
+              <circle r="5.5" fill="#e5484d"/>
+              <text x="10" y="14" fill="#fecdd3" font-size="9.5" font-family="JetBrains Mono">Impact Origin</text>
+            </g>
+            <!-- Resting Phone Pin (+480m) -->
+            <g id="restingPhonePin" transform="translate(232,64)" opacity="0">
+              <circle r="6" fill="#f59e0b"/>
+              <text x="-38" y="-10" fill="#fde68a" font-size="9" font-family="JetBrains Mono">Phone (+480m)</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="voice-reply-card">
+          <div class="subcard-head">
+            <span class="eyebrow">STEP 03 · SPOKEN MOTHER-TONGUE FEEDBACK</span>
+            <button id="replayVoiceBtn" class="btn-ghost-xs" type="button" disabled>Replay Audio</button>
+          </div>
+          <div id="spokenOutputPrimary" class="spoken-primary">
+            Speak an emergency or trigger a scenario on the left. RakshaSwarm will confirm the locked ICU bed or patrol unit out loud in the caller's language.
+          </div>
+          <div id="spokenOutputSecondary" class="spoken-secondary"></div>
+
+          <div class="receipt-box mono" id="receiptBox">
+            <div><span>LOCKED RESPONDER:</span> <strong id="receiptUnit">—</strong></div>
+            <div><span>MEDICAL ID SENT:</span> <strong id="receiptMed">Blood O+ve · Allergy: Penicillin</strong></div>
+            <div><span>SHA-256 AUDIT:</span> <strong id="receiptHash">awaiting_dispatch</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
